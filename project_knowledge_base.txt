@@ -1,0 +1,8 @@
+DS 6306 NYC Yellow Taxi Tipping Project Summary:
+- Dataset & Scope: 2025 NYC Yellow Taxi credit card trips originating from JFK Airport (LocationID 132) and Midtown Center (LocationID 161), filtered to standard metered trips (RatecodeID == 1, fares $3-$60, tips $0.01-$20, tip rate 5%-35%).
+- Model Performance: Multiple Linear Regression with a fare-by-zone interaction term achieved Test RMSE = 1.39, Test MAE = 0.9461, and R-squared = 0.7607 (passing target thresholds of RMSE <= 2.0 and MAE <= 1.5).
+- Insight 1 (Zones & Fares): JFK Airport trips average a $66.17 fare and $12.35 tip (18.77% rate, 6.96% zero-tip rate), whereas Midtown Center trips average a $16.66 fare and $4.02 tip (25.90% rate, 4.33% zero-tip rate).
+- Insight 2 (Time of Day): Midtown Center maintains a steady 25%-26% average tip rate across all times of day due to commuter and corporate riders, while JFK Airport tip rates peak during Midday/Morning Rush (~19%) and dip at Night (~17.5%).
+- Insight 3 (Tolls & Presets): Fare amount and tolls are the strongest positive predictors of dollar tip amount because NYC TLC payment monitors calculate default 20%, 25%, and 30% tip presets on top of the post-toll total.
+- Diagnostics & Outliers: Diagnostic plots confirm strong linearity, normality via Central Limit Theorem (n = 40,000), mild heteroscedasticity typical of monetary data, and zero influential outliers exceeding Cook's distance of 0.5.
+
