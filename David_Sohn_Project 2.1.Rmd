@@ -20,6 +20,8 @@ geometry: margin=1in
 fontsize: 11pt
 header-includes:
   - \usepackage{titling}
+  - \usepackage{fvextra}
+  - \DefineVerbatimEnvironment{Highlighting}{Verbatim}{breaklines,commandchars=\\\{\}}
   - \setlength{\droptitle}{-6em}
   - \pretitle{\begin{center}\Large}
   - \posttitle{\par\end{center}\vspace{-0.6em}}
