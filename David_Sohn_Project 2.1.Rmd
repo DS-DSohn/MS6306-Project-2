@@ -42,17 +42,15 @@ library(broom)    # For tidy model outputs
 library(purrr)
 ```
 
-# 1. Introduction & Project Scope
+# Introduction & Project Scope
 
-The goal of this project is to answer two primary questions regarding New York City Yellow Taxis: 1. **Inference / Insight:** When, why, and how much do passengers tip across different trip conditions and zones? 2. **Prediction:** Can we build a linear regression model that accurately predicts tip amounts (**RMSE ≤ 2.0** and **MAE ≤ 1.5**)?
+The goal of this project is to answer two primary questions regarding New York City Yellow Taxis: 1. **Inference / Insight:** When, why, and how much do passengers tip across different trip conditions and zones? 2. **Prediction:** Can we build a linear regression model that accurately predicts tip amounts (**RMSE <= 2.0** and **MAE <= 1.5**)?
 
 **Scope & Subset Rationale:** To generate actionable, deep insights rather than noisy city-wide averages, this analysis focuses on **2025 Yellow Taxi trips** originating from two high-volume, contrasting pickup zones: **JFK Airport (LocationID: 132)** and **Midtown Center (LocationID: 161)**, filtered strictly to **credit card transactions (`payment_type == 1`)** since NYC TLC meters only record electronic tips.
 
-------------------------------------------------------------------------
+# Data Import & Preparation
 
-# 2. Data Import & Preparation
-
-### 2.1 Importing PARQUET Data
+### Importing PARQUET Data
 
 ```{r import_data}
 # First Time read through to create single annual file
@@ -84,7 +82,7 @@ taxi_subset <- taxi_ds %>%
 glimpse(taxi_subset)
 ```
 
-### 2.2 Feature Engineering & Cleaning
+### Feature Engineering & Cleaning
 
 ```{r clean_features}
 taxi_clean <- taxi_subset %>%
@@ -128,9 +126,9 @@ if(nrow(taxi_clean) > 50000) {
 summary(taxi_model_df %>% select(tip_amount, fare_amount, trip_distance, trip_duration_min, tip_pct))
 ```
 
-# 3. Exploratory Data Analysis & Key Insights
+# Exploratory Data Analysis & Key Insights
 
-### 3.1 Insight 1: Zone & Fare Structure Differences (JFK Flat-Rate vs. Midtown Metered)
+### Insight 1: Zone & Fare Structure Differences (JFK Flat-Rate vs. Midtown Metered)
 
 ```{r insight_1}
 zone_summary <- taxi_model_df %>%
@@ -159,7 +157,7 @@ ggplot(taxi_model_df, aes(x = fare_amount, y = tip_amount, color = Pickup_Zone))
 
 - **Interpretation:** Dollar tips scale strongly and linearly with fare amount because NYC Yellow Taxi back-seat payment monitors display percentage-based preset buttons (typically 20%, 25%, and 30%), producing visible diagonal bands across the scatter plot. However, tipping behavior diverges sharply between the two pickup zones. Trips originating at **JFK Airport** have a much higher average fare (\$66.17) and higher dollar tip (\$12.35 mean, \$14.42 median), but a lower average tip percentage (18.77%) and a higher zero-tip rate (6.96%), driven by flat-rate airport rides and price-sensitive travelers manually entering lower or zero tips on large fares. In contrast, **Midtown Center** trips average a \$16.66 fare and \$4.02 tip (\$3.50 median), yet achieve a substantially higher 25.90% average tip rate because short urban trips make percentage presets feel inexpensive and frequently involve corporate or commuter riders.
 
-### 3.2 Insight 2: Time of Day & Commuter vs. Leisure Patterns
+### Insight 2: Time of Day & Commuter vs. Leisure Patterns
 
 ```{r insight_2}
 time_summary <- taxi_model_df %>%
@@ -181,7 +179,7 @@ ggplot(time_summary, aes(x = time_of_day, y = Avg_Tip_Pct, fill = Pickup_Zone)) 
 
 - **Interpretation:** Across every time window, **Midtown Center** maintains an average tip rate near 25%–26%, consistently outperforming **JFK Airport** by roughly 6 to 8 percentage points. Within each zone, tipping rates shift modestly by rider demographics across the day: JFK tip percentages peak during **Midday** and **Morning Rush** (\~19%) when business travelers and daytime arrivals dominate, then dip during **Night/Late Night** (\~17.5%) as leisure travelers and late-night arrivals become more common. In Midtown Center, tip percentages remain elevated during **Midday** and **Evening Rush** (\~26%), reflecting commuters and corporate expense-account riders tapping standard screen presets without adjustment.
 
-### 3.3 Insight 3: Impact of Tolls and Surcharges on Tip Dollar Amount
+### Insight 3: Impact of Tolls and Surcharges on Tip Dollar Amount
 
 ```{r insight_3}
 taxi_model_df <- taxi_model_df %>%
@@ -199,7 +197,7 @@ ggplot(taxi_model_df, aes(x = Pickup_Zone, y = tip_amount, fill = has_tolls)) +
 
 - **Interpretation:** NYC TLC payment monitors calculate default tip percentages *after* adding tolls and surcharges. Passengers taking toll routes (bridges/tunnels) pay higher dollar tips even for identical base fares.
 
-# 4. Predictive Modeling (Linear Regression)
+# Predictive Modeling (Linear Regression)
 
 ```{r model}
 taxi_model_clean <- taxi_clean %>%
@@ -249,11 +247,11 @@ results_table <- data.frame(
 knitr::kable(results_table, caption = "Updated Test Set Model Performance Metrics")
 ```
 
-### 4.1 Variable Selection & Modeling Scope
+### Variable Selection & Modeling Scope
 
 Predictors were selected based on exploratory data analysis findings and NYC TLC payment monitor mechanics, where default percentage presets are calculated on top of base fares, tolls, and surcharges. Specifically, the model includes a `fare_amount * Pickup_Zone` interaction term to capture differing tipping slopes between JFK Airport and Midtown Center, alongside `tolls_amount`, `extra`, `congestion_surcharge`, `trip_duration_min`, `time_of_day`, and `is_weekend`. Engineered summary variables such as `pre_tip_total` and `tip_pct` were excluded to prevent severe multicollinearity with `fare_amount` and target leakage from `tip_amount`, while `trip_distance` was omitted due to collinearity with fare and trip duration.
 
-### 4.2 Regression Assumptions & Outlier Diagnostics
+### Regression Assumptions & Outlier Diagnostics
 
 ```{r diagnostics, fig.height=7}
 par(mfrow = c(2, 2))
@@ -266,7 +264,7 @@ par(mfrow = c(1, 1))
 - **Homoscedasticity:** Checked via the Scale-Location plot; residual spread widens gradually as fitted tip values increase (a mild fan shape), which is typical in monetary data because higher fares allow wider dollar variation between 15%, 20%, and 30% tip selections.
 - **Outliers & Leverage:** Checked via the Residuals vs. Leverage plot; no observations exceed Cook's distance thresholds (all remain well below 0.5). To prevent extreme anomalies from distorting linear slopes, the modeling dataset was scoped to standard metered trips (`RatecodeID == 1`, fares between \$3 and \$60) and standard electronic tipping behavior (`tip_amount > 0` up to \$20, and `tip_pct` between 5% and 35%), removing \$70 flat-rate airport spikes, unrecorded cash tips (\$0 electronic tip), and extreme data-entry errors.
 
-# 5. Exporting Artifacts for RShiny & RAG Knowledge Base
+# Exporting Artifacts for RShiny & RAG Knowledge Base
 
 ```{r prep shiny app}
 # saveRDS(test_data, "shiny_app/taxi_test_data.rds")
@@ -286,7 +284,7 @@ rag_text <- paste0(
 # writeLines(rag_text, "shiny_app/project_knowledge_base.txt")
 ```
 
-### 5.1 RAG Application Evaluation (3 Quantitative Metrics)
+### RAG Application Evaluation (3 Quantitative Metrics)
 
 ```{r RAG Eval}
 kb_chunks <- readLines("shiny_app/project_knowledge_base.txt", warn = FALSE)
@@ -341,10 +339,12 @@ rag_metrics_summary <- data.frame(
     sprintf("%.1f%%", mean(eval_results$Retrieved_Hit == "Yes") * 100),
     sprintf("%.2f / 1.00", mean(eval_results$Faithfulness)),
     sprintf("%.2f ms", mean(eval_results$Latency_ms))),
-  Interpretation = c(
-    "All 5 benchmark questions retrieved the exact target fact in top-2 chunks.",
-    "100% of generated answers are directly grounded in project output without hallucination.",
-    "Sub-millisecond local retrieval ensures real-time responsiveness in RShiny."))
+Interpretation = c(
+  sprintf("%.0f of %d benchmark questions retrieved the exact target fact in top-2 chunks.",
+          sum(eval_results$Retrieved_Hit == "Yes"), nrow(eval_results)),
+  sprintf("%.0f%% of generated answers are directly grounded in project output without hallucination.",
+          mean(eval_results$Faithfulness) * 100),
+  "Sub-millisecond local retrieval ensures real-time responsiveness in RShiny."))
 
 knitr::kable(rag_metrics_summary, caption = "RAG System Evaluation Metrics Summary")
 ```
